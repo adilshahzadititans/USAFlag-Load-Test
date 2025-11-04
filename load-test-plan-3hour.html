@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>3-Hour Full-Spectrum Load Test Plan & Report Guide</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+      body { font-family: 'Inter', system-ui, -apple-system, Segoe UI, sans-serif; margin: 0; color: #1f2937; background: #f8fafc; }
+      .wrap { max-width: 1100px; margin: 0 auto; padding: 24px; }
+      h1 { font-size: 28px; margin: 0 0 12px; }
+      h2 { margin-top: 28px; font-size: 20px; border-bottom: 2px solid #e5e7eb; padding-bottom: 6px; }
+      h3 { font-size: 16px; margin-top: 18px; color: #374151; }
+      p { line-height: 1.6; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+      .card { background: white; border: 1px solid #e5e7eb; border-radius: 8px; padding: 14px; }
+      .kv { display: grid; grid-template-columns: 180px 1fr; gap: 8px; margin: 6px 0; }
+      code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; background: #f3f4f6; padding: 1px 6px; border-radius: 4px; }
+      ul { margin: 8px 0 8px 18px; }
+      .phase { border-left: 4px solid #6366f1; }
+      .ok { color: #059669; }
+      .warn { color: #d97706; }
+      .bad { color: #dc2626; }
+      .muted { color: #6b7280; }
+      a { color: #4f46e5; text-decoration: none; }
+      a:hover { text-decoration: underline; }
+      .footer { margin-top: 24px; font-size: 12px; color: #6b7280; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1>3-Hour Full-Spectrum Load Test Plan & Report Guide</h1>
+      <p class="muted">Covers Ramp-Up, Load, Stress, Spike, Endurance, and Ramp-Down phases. Use alongside the generated <span class="mono">full-spectrum-3hour-test.html</span> for metrics and thresholds.</p>
+
+      <h2>Test Overview</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Duration</h3>
+          <div class="kv"><div>Total</div><div>180 minutes (3 hours)</div></div>
+          <div class="kv"><div>Tool</div><div>k6 + HTML Reporter</div></div>
+          <div class="kv"><div>Target System</div><div>Auth: <span class="mono">/api/v1/token/access-token</span>, Profile: <span class="mono">/api/v1/profile/get-profile</span></div></div>
+        </div>
+        <div class="card">
+          <h3>Virtual Users (VUs)</h3>
+          <div class="kv"><div>Max Target</div><div>18,000 (spike)</div></div>
+          <div class="kv"><div>Steady-State</div><div>10,000 → 12,000</div></div>
+          <div class="kv"><div>Endurance</div><div>10,000 (60 minutes)</div></div>
+        </div>
+        <div class="card">
+          <h3>Key Metrics</h3>
+          <ul>
+            <li><b>Average/Percentile Response Time</b> (p95, p99)</li>
+            <li><b>Error Rate</b> (HTTP and business checks)</li>
+            <li><b>Throughput</b> (requests/s, iterations)</li>
+            <li><b>Resource Usage</b> (observe infra dashboards)</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>Phases & Goals</h2>
+      <div class="grid">
+        <div class="card phase">
+          <h3>1) Ramp-Up (10 minutes)</h3>
+          <p><b>Goal:</b> Gradually increase load from 0 → 10,000 VUs (~1,000/min) to observe warm-up behavior and autoscaling.</p>
+          <ul>
+            <li><b>Watch:</b> connection errors, TLS/connect latency, timeouts, early saturation.</li>
+            <li><b>Pass if:</b> p95 < 8s, error rate < 25% while scaling.</li>
+          </ul>
+        </div>
+        <div class="card phase">
+          <h3>2) Load (60 minutes)</h3>
+          <p><b>Goal:</b> Realistic steady traffic at 10–12k VUs.</p>
+          <ul>
+            <li><b>Watch:</b> stable throughput, consistent p95 latency, no slow memory/handle leaks.</li>
+            <li><b>Pass if:</b> p95 < 8s, http_req_failed < 25%.</li>
+          </ul>
+        </div>
+        <div class="card phase">
+          <h3>3) Stress (30 minutes)</h3>
+          <p><b>Goal:</b> Increase beyond normal (12k → 15k VUs) to find degradation point.</p>
+          <ul>
+            <li><b>Watch:</b> latency slope, queueing, backoffs, error modes.</li>
+            <li><b>Record:</b> where p95 crosses SLO or failures spike.</li>
+          </ul>
+        </div>
+        <div class="card phase">
+          <h3>4) Spike (10 minutes)</h3>
+          <p><b>Goal:</b> Sudden jump to 18k VUs to validate burst handling.</p>
+          <ul>
+            <li><b>Watch:</b> autoscaling burst capacity, circuit breakers, timeouts.</li>
+            <li><b>Record:</b> recovery time after spike removal.</li>
+          </ul>
+        </div>
+        <div class="card phase">
+          <h3>5) Endurance (60 minutes)</h3>
+          <p><b>Goal:</b> Sustain 10k VUs and ensure stability over time.</p>
+          <ul>
+            <li><b>Watch:</b> CPU/memory/GC trends, connection pools, error drift.</li>
+          </ul>
+        </div>
+        <div class="card phase">
+          <h3>6) Ramp-Down (10 minutes)</h3>
+          <p><b>Goal:</b> Clean release to 0 VUs and confirm graceful recovery.</p>
+          <ul>
+            <li><b>Watch:</b> error spikes on teardown, lingering queues, slow drains.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>Thresholds</h2>
+      <div class="card">
+        <div class="kv"><div>http_req_duration</div><div>p95 &lt; 8s, p99 &lt; 15s</div></div>
+        <div class="kv"><div>http_req_failed</div><div>&lt; 25%</div></div>
+        <div class="kv"><div>login_errors / profile_errors</div><div>&lt; 20%</div></div>
+        <div class="kv"><div>iteration_duration</div><div>p95 &lt; 20s</div></div>
+        <p class="muted">Thresholds are intentionally relaxed for extreme VU counts; tune for your SLOs.</p>
+      </div>
+
+      <h2>How to Run</h2>
+      <div class="card">
+        <p>From project root:</p>
+        <pre><code>k6 run tests/full-spectrum-3hour-test.js</code></pre>
+        <p>Outputs:</p>
+        <ul>
+          <li><span class="mono">full-spectrum-3hour-test.html</span> — auto-generated rich HTML with metrics, checks, groups</li>
+          <li><span class="mono">stdout</span> — concise summary counts</li>
+        </ul>
+      </div>
+
+      <h2>Interpreting Results</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Response Time</h3>
+          <p><b class="ok">Healthy:</b> p95 stable across Load and Endurance.<br /><b class="warn">Caution:</b> rising trend in Stress/Spike with recovery after.<br /><b class="bad">Issue:</b> sustained elevation or oscillation post-spike.</p>
+        </div>
+        <div class="card">
+          <h3>Error Rate</h3>
+          <p><b class="ok">Healthy:</b> low and stable in Load/Endurance.<br /><b class="warn">Caution:</b> transient spikes in Stress/Spike only.<br /><b class="bad">Issue:</b> persistent errors or rising trend.</p>
+        </div>
+        <div class="card">
+          <h3>Throughput</h3>
+          <p><b class="ok">Healthy:</b> proportional to VU levels, steady in Load/Endurance.<br /><b class="warn">Caution:</b> plateaus early vs. VU increases.<br /><b class="bad">Issue:</b> drops under constant VUs.</p>
+        </div>
+      </div>
+
+      <div class="footer">This guide complements the automated HTML report and explains intent, metrics, and pass/fail signals for each phase.</div>
+    </div>
+  </body>
+  </html>
+
+

@@ -1,0 +1,8 @@
+k6 run tests/full-spectrum-3hour-test.js
+
+# After the run, export the HTML report to PDF (requires Node & Puppeteer):
+# 1) Install dependency (one-time):
+#    npm i puppeteer --save-dev
+# 2) Export default report to PDF:
+#    node scripts/export-report-to-pdf.js full-spectrum-3hour-test.html full-spectrum-3hour-test.pdf
+#    (You can also pass any other input/output paths.)

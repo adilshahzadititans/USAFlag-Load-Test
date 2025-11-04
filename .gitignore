@@ -1,0 +1,21 @@
+# k6 test results
+*.json
+*.csv
+results/
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Node modules (if using npm packages)
+node_modules/
+
+# Environment variables
+.env
+.env.local
+
